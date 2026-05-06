@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi Commande - Domaine Bouffard</title>
+    <style>
+        :root {
+            --primary: #5c1a1a;
+            --gold: #c5a059;
+            --bg: #fdfaf6;
+            --border: #e0d8c8;
+        }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8f9fa; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border: 1px solid #ddd; border-radius: 4px; }
+        
+        .header { text-align: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 25px; }
+        .header h1 { color: var(--primary); text-transform: uppercase; margin: 5px 0; font-size: 24px; letter-spacing: 1px; }
+        .header p { margin: 0; color: #666; font-style: italic; }
+
+        .dashboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 30px; }
+        .stat-card { border: 1px solid var(--border); padding: 15px; text-align: center; border-radius: 4px; background: var(--bg); }
+        .stat-card span { display: block; font-size: 1.5em; font-weight: bold; color: var(--primary); }
+        .stat-card label { font-size: 0.8em; color: #777; text-transform: uppercase; font-weight: bold; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f1f1f1; color: #444; padding: 12px; text-align: left; font-size: 0.85em; text-transform: uppercase; border-bottom: 2px solid var(--primary); }
+        td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+        
+        .participant-info b { font-size: 1.1em; color: var(--primary); }
+        .wine-detail { margin: 5px 0 0 0; padding: 0; list-style: none; font-size: 0.85em; color: #555; }
+        .wine-detail li { border-left: 2px solid var(--gold); padding-left: 8px; margin-bottom: 3px; }
+        
+        .price { font-weight: bold; color: #2c3e50; font-family: monospace; font-size: 1.1em; }
+
+        .btn { border: none; padding: 8px; border-radius: 4px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.2s; font-size: 0.8em; }
+        .unpaid { background: #fff5f5; color: #c0392b; border: 1px solid #feb2b2; }
+        .paid { background: #f0fff4; color: #27ae60; border: 1px solid #9ae6b4; }
+
+        @media print { .btn { display: none; } .container { border: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Domaine Bouffard</h1>
+        <p>Répartition Commande 2026</p>
+    </div>
+
+    <div class="dashboard">
+        <div class="stat-card"><label>Total Bouteilles</label><span>126</span></div>
+        <div class="stat-card"><label>Total Encaissé</label><span id="total-paid">0.00 €</span></div>
+        <div class="stat-card"><label>Reste à percevoir</label><span id="total-remain">775.80 €</span></div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 25%">Participant</th>
+                <th style="width: 45%">Détail des Vins</th>
+                <th style="width: 15%">Montant</th>
+                <th style="width: 15%">Statut</th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            <!-- Rempli par JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const data = [
+        { nom: "FM", du: 207.80, blles: 33, vins: ["12 Muscadet Classique", "12 Cuvée le Clos", "2 Chardonnay", "4 Pinot Gris", "3 GWZ"] },
+        { nom: "Arnaud", du: 147.60, blles: 24, vins: ["6 Muscadet Classique", "6 Cuvée le Clos", "6 Chardonnay", "3 Pinot Gris", "3 GWZ"] },
+        { nom: "CV", du: 25.20, blles: 4, vins: ["2 Muscadet Classique", "2 Cuvée le Clos"] },
+        { nom: "Enzo", du: 110.70, blles: 18, vins: ["6 Muscadet Classique", "3 Chardonnay", "9 Pinot Gris"] },
+        { nom: "Chantal", du: 33.00, blles: 6, vins: ["3 Chardonnay", "3 Sauvignon"] },
+        { nom: "Laura-Marie", du: 35.80, blles: 6, vins: ["2 Muscadet Classique", "2 Chardonnay", "2 Pinot Gris"] },
+        { nom: "Julia", du: 41.10, blles: 7, vins: ["2 Cuvée le Clos", "2 Chardonnay", "3 Sauvignon"] },
+        { nom: "Joana", du: 73.80, blles: 12, vins: ["6 Cuvée le Clos", "6 Sauvignon"] },
+        { nom: "Ana", du: 25.20, blles: 4, vins: ["2 Muscadet Classique", "2 Cuvée le Clos"] },
+        { nom: "Sami", du: 75.60, blles: 12, vins: ["6 Muscadet Classique", "6 Cuvée le Clos"] }
+    ];
+
+    const totalGlobal = 775.80;
+
+    function render() {
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        let paidAmount = 0;
+
+        data.forEach((p, i) => {
+            if(p.paid) paidAmount += p.du;
+
+            let wineHtml = '<ul class="wine-detail">';
+            p.vins.forEach(v => wineHtml += `<li>${v}</li>`);
+            wineHtml += '</ul>';
+
+            const row = `
+                <tr>
+                    <td class="participant-info"><b>${p.nom}</b><br><small>${p.blles} blles</small></td>
+                    <td>${wineHtml}</td>
+                    <td class="price">${p.du.toFixed(2)} €</td>
+                    <td>
+                        <button class="btn ${p.paid ? 'paid' : 'unpaid'}" onclick="toggleStatus(${i})">
+                            ${p.paid ? 'PAYÉ' : 'À RÉGLER'}
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+
+        document.getElementById('total-paid').innerText = paidAmount.toFixed(2) + ' €';
+        document.getElementById('total-remain').innerText = (totalGlobal - paidAmount).toFixed(2) + ' €';
+    }
+
+    function toggleStatus(index) {
+        data[index].paid = !data[index].paid;
+        render();
+    }
+
+    render();
+</script>
+
+</body>
+</html>
